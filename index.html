@@ -56,6 +56,11 @@ aside h2{margin:0 0 4px;font-size:18px}
 .empty b{display:block;font-size:16px;color:#1c2630;margin-bottom:6px}
 footer{font-size:11px;color:#6b727c;padding:6px 16px;background:#fff;border-top:1px solid var(--bord)}
 @media(max-width:860px){main{grid-template-columns:1fr;grid-template-rows:58vh auto}aside{border-left:0;border-top:1px solid var(--bord)}.leg{margin-left:0}body{height:auto;min-height:100%}html{height:auto}}
+
+.tabs{display:flex;gap:6px;margin:14px 0 6px;flex-wrap:wrap}.tab{border:1px solid var(--bord);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;color:#33414f}.tab.on{background:#0b3d91;border-color:#0b3d91;color:#fff}
+.pl{width:100%;height:auto;background:#f7f9fb;border:1px solid var(--bord);border-radius:12px;margin-top:4px}
+.pl .z{cursor:pointer;stroke-width:3}.pl .z.D{fill:#d5f2e1;stroke:#1f9d55}.pl .z.R{fill:#fff1cc;stroke:#c98a00}.pl .z.I{fill:#e6e8ec;stroke:#9aa1ab;cursor:default}.pl .z.on{stroke:#0b3d91;stroke-width:6}
+.pl .core{fill:#eef0f3;stroke:#b9bfc7;stroke-width:2}.pl text{font-family:inherit;pointer-events:none;text-anchor:middle}.pl .n{font-weight:800;font-size:30px;fill:#1c2630}.pl .f{font-size:18px;fill:#5b6775}.pl .t{font-size:20px;fill:#8a929c;font-weight:700}
 </style></head><body>
 <header><div><h1>Cité Sainte-Élisabeth — Choisissez votre appartement</h1><small>BÂTIR S.A. · San-Pédro · Touchez un immeuble sur le plan</small></div></header>
 <div class="bar">
@@ -120,6 +125,31 @@ function dessiner(){
     lg.innerHTML=Object.keys(EXPO).filter(g=>n[g]||STOCK.some(x=>expo(x.orient)===g)).map(g=>`<span class="lgi${expoF===g?' on':''}" data-g="${g}"><i style="background:${EXPO[g][1]}"></i>${EXPO[g][0]} <span class="n">(${n[g]||0} dispo.)</span></span>`).join('')+'<span class="muted" style="font-size:12px;align-self:center">Touchez une couleur pour ne voir que ces immeubles · rayures = plusieurs expositions</span>';
   }else{lg.hidden=true;leg.innerHTML=LEGD}
 }
+
+// ---------- plan du niveau (schéma) ----------
+let selE='RDC';
+const P_F2={0:'195,55 450,55 450,290 195,290 195,215 225,215',1:'705,55 450,55 450,290 705,290 705,215 675,215',2:'195,605 450,605 450,850 225,850 225,685 195,685',3:'705,605 450,605 450,850 675,850 675,685 705,685',4:'55,290 320,290 320,545 85,545 85,395 55,395',5:'845,290 580,290 580,545 815,545 815,395 845,395'};
+const L_F2={0:[322,175],1:[578,175],2:[322,730],3:[578,730],4:[190,420],5:[710,420]};
+const sh=o=>{const g=expo(o);if(g==='bat'){const m=norm(o).match(/face bat\s*(.*)$/);return 'imm. '+(m&&m[1]?m[1].toUpperCase():'voisin')}return EXPO[g][0].replace('Face ','').replace('Côté ','').slice(0,15)};
+function planNiveau(d,t){
+  const lv=d.filter(x=>x.etage===selE).sort((x,y)=>x.appt-y.appt);if(!lv.length)return '';
+  let z='',vb='';
+  const zone=(x,poly,lab,rect)=>{const c=code(x.statut);const lx=lab[0],ly=lab[1];
+    return `<${rect?'rect '+rect:'polygon points="'+poly+'"'} class="z ${c}${selA===x.appt?' on':''}" data-a="${x.appt}"/><text class="n" x="${lx}" y="${ly}">${x.appt}</text><text class="f" x="${lx}" y="${ly+26}">${esc(sh(x.orient))}</text>`};
+  if(t==='F2'&&d.length===24){
+    vb='0 0 900 900';
+    z+='<rect class="core" x="320" y="215" width="260" height="390"/><rect class="core" x="360" y="300" width="180" height="85" style="fill:#fff"/><text class="t" x="450" y="350">patio / jardin</text><rect class="core" x="365" y="420" width="170" height="125"/><text class="t" x="450" y="490">escalier</text>';
+    lv.slice(0,6).forEach((x,i)=>{z+=zone(x,P_F2[i],L_F2[i])});
+  }else if((t==='F3'||t==='F4')){
+    vb='0 0 420 330';
+    z+='<rect class="core" x="175" y="115" width="70" height="100"/><text class="t" x="210" y="160" style="font-size:15px">escalier</text><text class="t" x="210" y="182" style="font-size:15px">ascenseur</text>';
+    z+='<text class="t" x="95" y="22">Bâtiment A</text><text class="t" x="325" y="22">Bâtiment B</text>';
+    ['A','B'].forEach((b,bi)=>{const l=lv.filter(x=>String(x.bat).toUpperCase().endsWith(b));const X=bi?240:10;
+      l.slice(0,2).forEach((x,i)=>{z+=zone(x,'',[X+80,60+i*140+60],`x="${X}" y="${35+i*145}" width="160" height="135" rx="8"`)})});
+  }else return '';
+  const tabs='<div class="tabs">'+ETAGES.filter(e=>d.some(x=>x.etage===e)).map(e=>`<span class="tab${selE===e?' on':''}" data-e="${e}">${e==='RDC'?'Rez-de-chaussée':'Étage '+e.replace('R+','')}</span>`).join('')+'</div>';
+  return tabs+`<svg class="pl" viewBox="${vb}">${z}</svg><div class="muted" style="font-size:12px;margin-top:4px">Schéma indicatif du niveau (vert : disponible · orange : réservé · gris : non disponible). Touchez un appartement.</div>`;
+}
 // ---------- panneau ----------
 function panneau(){
   const p=$('#panel');
@@ -138,6 +168,7 @@ function panneau(){
   <div class="sum"><div><b style="color:#1f7a4d">${av}</b><span class="muted">disponibles</span></div><div><b style="color:#c98a00">${rs}</b><span class="muted">réservés</span></div><div><b>${d.length-av-rs}</b><span class="muted">non disponibles</span></div></div>`;
   const gs=[...new Set(d.map(x=>expo(x.orient)))];
   h+='<div class="lg" style="margin-top:6px">'+gs.map(g=>`<span class="lgi" style="cursor:default"><i style="background:${EXPO[g][1]}"></i>${EXPO[g][0]}</span>`).join('')+'</div><div class="muted" style="font-size:12px;margin-top:6px">Le trait de couleur à gauche de chaque numéro indique l\'exposition.</div>';
+  h+=planNiveau(d,t);
   for(const e of ETAGES){const l=d.filter(x=>x.etage===e).sort((x,y)=>x.appt-y.appt);if(!l.length)continue;
     h+=`<div class="floor">${e==='RDC'?'Rez-de-chaussée':'Étage '+e.replace('R+','')}</div><div class="apts">`+l.map(x=>`<div class="apt ${code(x.statut)}${selA===x.appt?' on':''}" data-a="${x.appt}" title="${esc(oriTxt(x.orient))}" style="border-left:7px solid ${EXPO[expo(x.orient)][1]}">${x.appt}</div>`).join('')+`</div>`;}
   if(selA){const x=d.find(y=>y.appt===selA);if(x){
@@ -148,8 +179,8 @@ function panneau(){
   p.innerHTML=h;
 }
 function maj_ui(){dessiner();panneau();$('#foot').textContent=live?'Statut des appartements à jour au '+new Date(maj).toLocaleString('fr-FR')+' · Document non contractuel.':'Affichage de l\'état initial (connexion au serveur impossible pour le moment). Document non contractuel.'}
-svg.addEventListener('click',e=>{if(moved)return;const el=e.target.closest('.bld');if(!el)return;selB=el.dataset.k;selA=null;maj_ui();if(innerWidth<=860)$('#panel').scrollIntoView({behavior:'smooth'})});
-$('#panel').addEventListener('click',e=>{const a=e.target.closest('.apt');if(!a||a.classList.contains('I'))return;selA=a.dataset.a;panneau()});
+svg.addEventListener('click',e=>{if(moved)return;const el=e.target.closest('.bld');if(!el)return;selB=el.dataset.k;selA=null;selE='RDC';maj_ui();if(innerWidth<=860)$('#panel').scrollIntoView({behavior:'smooth'})});
+$('#panel').addEventListener('click',e=>{const tb=e.target.closest('.tab');if(tb){selE=tb.dataset.e;panneau();return}const a=e.target.closest('.apt,.z');if(!a||a.classList.contains('I'))return;selA=a.dataset.a;panneau()});
 document.querySelectorAll('.chip[data-t]').forEach(c=>c.onclick=()=>{document.querySelectorAll('.chip[data-t]').forEach(x=>x.classList.remove('on'));c.classList.add('on');typeF=c.dataset.t;maj_ui()});
 document.querySelectorAll('.chip[data-m]').forEach(c=>c.onclick=()=>{document.querySelectorAll('.chip[data-m]').forEach(x=>x.classList.remove('on'));c.classList.add('on');mode=c.dataset.m;if(mode!=='expo')expoF='';maj_ui()});
 $('#lg').addEventListener('click',e=>{const i=e.target.closest('.lgi');if(!i||!i.dataset.g)return;expoF=expoF===i.dataset.g?'':i.dataset.g;maj_ui()});
