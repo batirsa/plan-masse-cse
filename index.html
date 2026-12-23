@@ -65,6 +65,10 @@ footer{font-size:11px;color:#6b727c;padding:6px 16px;background:#fff;border-top:
 .pl{width:100%;height:auto;background:#f7f9fb;border:1px solid var(--bord);border-radius:12px;margin-top:4px}
 .pl .z{cursor:pointer;stroke-width:3}.pl .z.D{fill:#d5f2e1;stroke:#1f9d55}.pl .z.R{fill:#fff1cc;stroke:#c98a00}.pl .z.I{fill:#e6e8ec;stroke:#9aa1ab;cursor:default}.pl .z.on{stroke:#0b3d91;stroke-width:6}
 .pl .core{fill:#eef0f3;stroke:#b9bfc7;stroke-width:2}.pl text{font-family:inherit;pointer-events:none;text-anchor:middle}.pl .n{font-weight:800;font-size:30px;fill:#1c2630}.pl .f{font-size:18px;fill:#5b6775}.pl .t{font-size:20px;fill:#8a929c;font-weight:700}
+
+body.portail header,body.portail footer,body.portail .hint{display:none}
+.cta.choix{background:#0b3d91;border:0;width:100%;cursor:pointer;font-size:15px;font-family:inherit}
+.prixl{font-size:16px}
 </style></head><body>
 <header><div><h1>Cité Sainte-Élisabeth — Choisissez votre appartement</h1><small>BÂTIR S.A. · San-Pédro · Touchez un immeuble sur le plan</small></div></header>
 <div id="hors" hidden>⚠️ Disponibilités non à jour : la connexion au serveur a échoué. Les statuts ne sont pas affichés pour éviter toute erreur. Réessayez dans un instant, ou contactez BÂTIR S.A. pour confirmer un appartement.</div>
@@ -83,6 +87,7 @@ footer{font-size:11px;color:#6b727c;padding:6px 16px;background:#fff;border-top:
 </main>
 <footer id="foot">Statut des appartements mis à jour automatiquement. Document non contractuel.</footer>
 <script>
+const PORTAIL=/[?&]portail=1/.test(location.search)&&window.parent!==window;let ACTION='consulter';if(PORTAIL)document.body.classList.add('portail');
 const CONTACT_WA='2250703756021';              // numéro WhatsApp qui reçoit les demandes (format international sans +)
 const API_URL='https://cse-batir-sa-server-production.up.railway.app/api/public/stock-cse';
 const W=2000,H=1860;
@@ -179,9 +184,9 @@ function panneau(){
   if(selA){const x=d.find(y=>y.appt===selA);if(x){
     const msg=`Bonjour, je suis intéressé(e) par l'appartement n° ${x.appt} (${x.type}, ${x.etage}, bâtiment ${x.bat}) de la Cité Sainte-Élisabeth.`;
     h+=`<div class="det"><h3>Appartement n° ${esc(x.appt)} <span class="badge ${code(x.statut)}">${lib(x.statut)}</span></h3><table>
-    <tr><td>Type</td><td>${esc(x.type)}</td></tr><tr><td>Étage</td><td>${esc(x.etage)}</td></tr><tr><td>Superficie</td><td>${x.superf} m²</td></tr><tr><td>Bâtiment</td><td>${esc(x.bat)}</td></tr><tr><td>Exposition</td><td><b style="color:${EXPO[expo(x.orient)][1]}">■</b> ${esc(oriTxt(x.orient))}</td></tr></table>
-    ${x.statut==='DISPONIBLE'?`<a class="cta" target="_blank" rel="noopener" href="https://wa.me/${CONTACT_WA}?text=${encodeURIComponent(msg)}">Je suis intéressé(e) — contacter BÂTIR S.A.</a>`:''}</div>`;}}
-  p.innerHTML=h;
+    <tr><td>Type</td><td>${esc(x.type)}</td></tr><tr><td>Étage</td><td>${esc(x.etage)}</td></tr><tr><td>Superficie</td><td>${x.superf} m²</td></tr><tr><td>Bâtiment</td><td>${esc(x.bat)}</td></tr><tr><td>Exposition</td><td><b style="color:${EXPO[expo(x.orient)][1]}">■</b> ${esc(oriTxt(x.orient))}</td></tr>${PORTAIL&&x.prix?`<tr><td>Prix catalogue</td><td><b class="prixl">${fmtF(x.prix)} F CFA</b></td></tr>`:''}</table>
+    ${PORTAIL?ctaPortail(x):x.statut==='DISPONIBLE'?`<a class="cta" target="_blank" rel="noopener" href="https://wa.me/${CONTACT_WA}?text=${encodeURIComponent(msg)}">Je suis intéressé(e) — contacter BÂTIR S.A.</a>`:''}</div>`;}}
+  p.innerHTML=h;if(PORTAIL&&selA){const dd=p.querySelector('.det');if(dd)dd.scrollIntoView({block:'nearest'})}
 }
 function maj_ui(){$('#hors').hidden=live;dessiner();panneau();$('#foot').textContent=live?'Statut des appartements à jour au '+new Date(maj).toLocaleString('fr-FR')+' · Document non contractuel.':'Disponibilités non à jour (connexion au serveur impossible pour le moment). Document non contractuel.'}
 svg.addEventListener('click',e=>{if(moved)return;const el=e.target.closest('.bld');if(!el)return;selB=el.dataset.k;selA=null;selE='RDC';maj_ui();if(innerWidth<=860)$('#panel').scrollIntoView({behavior:'smooth'})});
@@ -205,5 +210,36 @@ $('#zin').onclick=()=>zoomAt(1.4,wrap.clientWidth/2,wrap.clientHeight/2);$('#zou
 addEventListener('resize',fit);
 // ---------- données en direct ----------
 async function charger(){try{const r=await fetch(API_URL,{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(Array.isArray(j.stock)&&j.stock.length){STOCK=j.stock.map(a=>({...a,appt:String(a.appt).padStart(3,'0')}));live=true;maj=j.maj}}catch(e){if(!maj)live=false}maj_ui()}
-fit();maj_ui();charger();setInterval(charger,60000);
+// ---------- mode portail (iframe du portail commercial) ----------
+function fmtF(n){return Number(n||0).toLocaleString('fr-FR')}
+function ctaPortail(x){
+  if(x.statut!=='DISPONIBLE')return '';
+  if(ACTION==='choix')return `<button type="button" class="cta choix" data-act="choix" data-a="${esc(x.appt)}">✅ Choisir cet appartement</button>`;
+  return `<button type="button" class="cta choix" data-act="dossier" data-a="${esc(x.appt)}">📝 Créer un dossier client</button>`;
+}
+function ingest(d){
+  const m=new Map((d.stock||[]).map(a=>[String(a.appt).padStart(3,'0'),a]));
+  STOCK=STOCK.map(s=>{const a=m.get(s.appt);
+    if(!a)return d.partiel?{...s,statut:'ATTRIBUÉ'}:s;
+    const st=a.statut==='DISPONIBLE'?'DISPONIBLE':(a.statut==='RÉSERVÉ'?'RÉSERVÉ':'ATTRIBUÉ');
+    return {...s,statut:st,prix:a.prix}});
+  live=true;maj=Date.now();
+}
+if(PORTAIL){
+  $('#hors').textContent='⏳ Chargement des disponibilités…';
+  addEventListener('message',e=>{
+    if(e.origin!==location.origin||e.source!==parent)return;
+    const d=e.data||{};if(d.type!=='cse-stock')return;
+    const premiere=!live;
+    ACTION=d.action==='choix'?'choix':'consulter';
+    ingest(d);
+    if(premiere){const c=document.querySelector('.chip[data-t="'+(d.typeFiltre||'')+'"]')||document.querySelector('.chip[data-t=""]');c.click()}else maj_ui();
+  });
+  $('#panel').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;
+    parent.postMessage({type:b.dataset.act==='choix'?'cse-choix':'cse-dossier',appt:b.dataset.a},location.origin)});
+  fit();maj_ui();
+  parent.postMessage({type:'cse-plan-pret'},location.origin);
+}else{
+  fit();maj_ui();charger();setInterval(charger,60000);
+}
 </script></body></html>
