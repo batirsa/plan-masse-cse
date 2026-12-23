@@ -69,6 +69,11 @@ footer{font-size:11px;color:#6b727c;padding:6px 16px;background:#fff;border-top:
 body.portail header,body.portail footer,body.portail .hint{display:none}
 .cta.choix{background:#0b3d91;border:0;width:100%;cursor:pointer;font-size:15px;font-family:inherit}
 .prixl{font-size:16px}
+.apt.gs{background:#0b3d91;color:#fff;border-color:#0b3d91}
+.pl .z.gs{fill:#9ec1ff;stroke:#0b3d91;stroke-width:6}
+.gsel{position:sticky;top:-16px;z-index:3;background:#0b3d91;color:#fff;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gsel b{font-size:15px}.gsel button{border:0;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;font-family:inherit;font-size:14px}
+.gsel .ok{background:#25d366;color:#fff}.gsel .no{background:#fff;color:#0b3d91}
 </style></head><body>
 <header><div><h1>Cité Sainte-Élisabeth — Choisissez votre appartement</h1><small>BÂTIR S.A. · San-Pédro · Touchez un immeuble sur le plan</small></div></header>
 <div id="hors" hidden>⚠️ Disponibilités non à jour : la connexion au serveur a échoué. Les statuts ne sont pas affichés pour éviter toute erreur. Réessayez dans un instant, ou contactez BÂTIR S.A. pour confirmer un appartement.</div>
@@ -87,7 +92,7 @@ body.portail header,body.portail footer,body.portail .hint{display:none}
 </main>
 <footer id="foot">Statut des appartements mis à jour automatiquement. Document non contractuel.</footer>
 <script>
-const PORTAIL=/[?&]portail=1/.test(location.search)&&window.parent!==window;let ACTION='consulter';if(PORTAIL)document.body.classList.add('portail');
+const PORTAIL=/[?&]portail=1/.test(location.search)&&window.parent!==window;let ACTION='consulter',GROUPE=false;const SEL=new Set();if(PORTAIL)document.body.classList.add('portail');
 const CONTACT_WA='2250703756021';              // numéro WhatsApp qui reçoit les demandes (format international sans +)
 const API_URL='https://cse-batir-sa-server-production.up.railway.app/api/public/stock-cse';
 const W=2000,H=1860;
@@ -145,7 +150,7 @@ function planNiveau(d,t){
   const lv=d.filter(x=>x.etage===selE).sort((x,y)=>x.appt-y.appt);if(!lv.length)return '';
   let z='',vb='';
   const zone=(x,poly,lab,rect)=>{const c=code(x.statut);const lx=lab[0],ly=lab[1];
-    return `<${rect?'rect '+rect:'polygon points="'+poly+'"'} class="z ${c}${selA===x.appt?' on':''}" data-a="${x.appt}"/><text class="n" x="${lx}" y="${ly}">${x.appt}</text><text class="f" x="${lx}" y="${ly+26}">${esc(sh(x.orient))}</text>`};
+    return `<${rect?'rect '+rect:'polygon points="'+poly+'"'} class="z ${c}${selA===x.appt?' on':''}${SEL.has(x.appt)?' gs':''}" data-a="${x.appt}"/><text class="n" x="${lx}" y="${ly}">${x.appt}</text><text class="f" x="${lx}" y="${ly+26}">${esc(sh(x.orient))}</text>`};
   if(t==='F2'&&d.length===24){
     vb='0 0 900 900';
     z+='<rect class="core" x="320" y="215" width="260" height="390"/><rect class="core" x="360" y="300" width="180" height="85" style="fill:#fff"/><text class="t" x="450" y="350">patio / jardin</text><rect class="core" x="365" y="420" width="170" height="125"/><text class="t" x="450" y="490">escalier</text>';
@@ -178,19 +183,19 @@ function panneau(){
   <div class="sum"><div><b style="color:#1f7a4d">${live?av:'?'}</b><span class="muted">disponibles</span></div><div><b style="color:#c98a00">${live?rs:'?'}</b><span class="muted">réservés</span></div><div><b>${live?(d.length-av-rs):'?'}</b><span class="muted">non disponibles</span></div></div>`;
   const gs=[...new Set(d.map(x=>expo(x.orient)))];
   h+='<div class="lg" style="margin-top:6px">'+gs.map(g=>`<span class="lgi" style="cursor:default"><i style="background:${EXPO[g][1]}"></i>${EXPO[g][0]}</span>`).join('')+'</div><div class="muted" style="font-size:12px;margin-top:6px">Le trait de couleur à gauche de chaque numéro indique l\'exposition.</div>';
-  h+=planNiveau(d,t);
+  h+=(PORTAIL&&GROUPE?btnImm(d):'')+planNiveau(d,t);
   for(const e of ETAGES){const l=d.filter(x=>x.etage===e).sort((x,y)=>x.appt-y.appt);if(!l.length)continue;
-    h+=`<div class="floor">${e==='RDC'?'Rez-de-chaussée':'Étage '+e.replace('R+','')}</div><div class="apts">`+l.map(x=>`<div class="apt ${code(x.statut)}${selA===x.appt?' on':''}" data-a="${x.appt}" title="${esc(oriTxt(x.orient))}" style="border-left:7px solid ${EXPO[expo(x.orient)][1]}">${x.appt}</div>`).join('')+`</div>`;}
+    h+=`<div class="floor">${e==='RDC'?'Rez-de-chaussée':'Étage '+e.replace('R+','')}</div><div class="apts">`+l.map(x=>`<div class="apt ${code(x.statut)}${selA===x.appt?' on':''}${SEL.has(x.appt)?' gs':''}" data-a="${x.appt}" title="${esc(oriTxt(x.orient))}" style="border-left:7px solid ${EXPO[expo(x.orient)][1]}">${x.appt}</div>`).join('')+`</div>`;}
   if(selA){const x=d.find(y=>y.appt===selA);if(x){
     const msg=`Bonjour, je suis intéressé(e) par l'appartement n° ${x.appt} (${x.type}, ${x.etage}, bâtiment ${x.bat}) de la Cité Sainte-Élisabeth.`;
     h+=`<div class="det"><h3>Appartement n° ${esc(x.appt)} <span class="badge ${code(x.statut)}">${lib(x.statut)}</span></h3><table>
     <tr><td>Type</td><td>${esc(x.type)}</td></tr><tr><td>Étage</td><td>${esc(x.etage)}</td></tr><tr><td>Superficie</td><td>${x.superf} m²</td></tr><tr><td>Bâtiment</td><td>${esc(x.bat)}</td></tr><tr><td>Exposition</td><td><b style="color:${EXPO[expo(x.orient)][1]}">■</b> ${esc(oriTxt(x.orient))}</td></tr>${PORTAIL&&x.prix?`<tr><td>Prix catalogue</td><td><b class="prixl">${fmtF(x.prix)} F CFA</b></td></tr>`:''}</table>
     ${PORTAIL?ctaPortail(x):x.statut==='DISPONIBLE'?`<a class="cta" target="_blank" rel="noopener" href="https://wa.me/${CONTACT_WA}?text=${encodeURIComponent(msg)}">Je suis intéressé(e) — contacter BÂTIR S.A.</a>`:''}</div>`;}}
-  p.innerHTML=h;if(PORTAIL&&selA){const dd=p.querySelector('.det');if(dd)dd.scrollIntoView({block:'nearest'})}
+  p.innerHTML=(PORTAIL&&GROUPE?gbar():'')+h;if(PORTAIL&&selA){const dd=p.querySelector('.det');if(dd)dd.scrollIntoView({block:'nearest'})}
 }
 function maj_ui(){$('#hors').hidden=live;dessiner();panneau();$('#foot').textContent=live?'Statut des appartements à jour au '+new Date(maj).toLocaleString('fr-FR')+' · Document non contractuel.':'Disponibilités non à jour (connexion au serveur impossible pour le moment). Document non contractuel.'}
 svg.addEventListener('click',e=>{if(moved)return;const el=e.target.closest('.bld');if(!el)return;selB=el.dataset.k;selA=null;selE='RDC';maj_ui();if(innerWidth<=860)$('#panel').scrollIntoView({behavior:'smooth'})});
-$('#panel').addEventListener('click',e=>{const tb=e.target.closest('.tab');if(tb){selE=tb.dataset.e;panneau();return}const a=e.target.closest('.apt,.z');if(!a||a.classList.contains('I'))return;selA=a.dataset.a;panneau()});
+$('#panel').addEventListener('click',e=>{const tb=e.target.closest('.tab');if(tb){selE=tb.dataset.e;panneau();return}const a=e.target.closest('.apt,.z');if(!a||a.classList.contains('I'))return;selA=a.dataset.a;if(PORTAIL&&GROUPE&&a.classList.contains('D'))togSel(a.dataset.a);panneau()});
 document.querySelectorAll('.chip[data-t]').forEach(c=>c.onclick=()=>{document.querySelectorAll('.chip[data-t]').forEach(x=>x.classList.remove('on'));c.classList.add('on');typeF=c.dataset.t;maj_ui()});
 document.querySelectorAll('.chip[data-m]').forEach(c=>c.onclick=()=>{document.querySelectorAll('.chip[data-m]').forEach(x=>x.classList.remove('on'));c.classList.add('on');mode=c.dataset.m;if(mode!=='expo')expoF='';maj_ui()});
 $('#lg').addEventListener('click',e=>{const i=e.target.closest('.lgi');if(!i||!i.dataset.g)return;expoF=expoF===i.dataset.g?'':i.dataset.g;maj_ui()});
@@ -214,8 +219,21 @@ async function charger(){try{const r=await fetch(API_URL,{cache:'no-store'});if(
 function fmtF(n){return Number(n||0).toLocaleString('fr-FR')}
 function ctaPortail(x){
   if(x.statut!=='DISPONIBLE')return '';
+  if(GROUPE)return '';
   if(ACTION==='choix')return `<button type="button" class="cta choix" data-act="choix" data-a="${esc(x.appt)}">✅ Choisir cet appartement</button>`;
   return `<button type="button" class="cta choix" data-act="dossier" data-a="${esc(x.appt)}">📝 Créer un dossier client</button>`;
+}
+function prixDe(a){const s=STOCK.find(x=>x.appt===a);return s&&s.prix?s.prix:0}
+function togSel(a){SEL.has(a)?SEL.delete(a):SEL.add(a)}
+function gbar(){
+  const n=SEL.size,tot=[...SEL].reduce((s,a)=>s+prixDe(a),0);
+  if(!n)return '<div class="gsel"><span>🏢 <b>Achat groupé</b> : touchez les appartements disponibles pour les ajouter.</span></div>';
+  return `<div class="gsel"><span><b>${n}</b> appartement${n>1?'s':''} · ${fmtF(tot)} F CFA</span><button type="button" class="ok" data-act="groupe">✅ Valider (${n})</button><button type="button" class="no" data-act="gvider">Vider</button></div>`;
+}
+function btnImm(d){
+  const dis=d.filter(x=>x.statut==='DISPONIBLE');if(!dis.length)return '';
+  const tout=dis.every(x=>SEL.has(x.appt));
+  return `<button type="button" class="cta choix" style="margin-top:10px" data-act="gimm">${tout?'↩️ Retirer cet immeuble de la sélection':'🏢 Sélectionner tout cet immeuble ('+dis.length+' disponibles)'}</button>`;
 }
 function ingest(d){
   const m=new Map((d.stock||[]).map(a=>[String(a.appt).padStart(3,'0'),a]));
@@ -235,8 +253,13 @@ if(PORTAIL){
     ingest(d);
     if(premiere){const c=document.querySelector('.chip[data-t="'+(d.typeFiltre||'')+'"]')||document.querySelector('.chip[data-t=""]');c.click()}else maj_ui();
   });
-  $('#panel').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;
-    parent.postMessage({type:b.dataset.act==='choix'?'cse-choix':'cse-dossier',appt:b.dataset.a},location.origin)});
+  $('.bar').insertAdjacentHTML('beforeend','<span class="mode"><button type="button" class="chip" id="gtog">🏢 Achat groupé</button></span>');
+  $('#gtog').onclick=()=>{GROUPE=!GROUPE;$('#gtog').classList.toggle('on',GROUPE);if(!GROUPE)SEL.clear();panneau()};
+  $('#panel').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act;
+    if(act==='gvider'){SEL.clear();panneau();return}
+    if(act==='gimm'){const dis=bData(selB).filter(x=>x.statut==='DISPONIBLE').map(x=>x.appt);const tout=dis.every(a=>SEL.has(a));dis.forEach(a=>tout?SEL.delete(a):SEL.add(a));panneau();return}
+    if(act==='groupe'){parent.postMessage({type:'cse-groupe',apparts:[...SEL],dossier:ACTION!=='choix'},location.origin);return}
+    parent.postMessage({type:act==='choix'?'cse-choix':'cse-dossier',appt:b.dataset.a},location.origin)});
   fit();maj_ui();
   parent.postMessage({type:'cse-plan-pret'},location.origin);
 }else{
